@@ -35,7 +35,7 @@ h1,h2,h3{line-height:1.2;font-weight:600;text-wrap:balance}
 .notice{background:var(--ink);color:var(--paper);font:500 .9375rem/1.6 var(--han)}
 .notice>div{padding-block:.6rem}
 
-/* 封面圖。電腦顯示整張；窄畫面取書名所在的部分，讓圖上的字保持可讀 */
+/* 封面圖。電腦用橫式，手機用直式；高度不超過畫面，讓下方的篇章露出一點 */
 .cover{background:var(--red)}
 .cover img{display:block;width:100%;aspect-ratio:1672/941;max-height:92svh;object-fit:cover;object-position:50% 54%}
 /* 圖上的文字，以真正的文字保留給 AI、搜尋引擎與報讀軟體 */
@@ -82,7 +82,6 @@ blockquote p:last-child{margin:0}
 .foot p{margin:0 0 .5rem}
 .foot nav{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:1.25rem}
 .foot nav a{display:inline-flex;align-items:center;min-height:44px}
-@media(max-width:720px) and (orientation:portrait){.cover img{aspect-ratio:1;max-height:none;object-position:13.8% 50%}}
+@media(max-width:720px) and (orientation:portrait){.cover img{aspect-ratio:941/1672;object-position:50% 48%}}
 @media(max-width:480px){body,[lang=zh-Hant]{font-size:1.0625rem}}
-@media(max-width:480px) and (orientation:portrait){.cover img{aspect-ratio:680/941;object-position:23.4% 50%}}
 @media print{.bar,.foot nav,.notice{display:none}}

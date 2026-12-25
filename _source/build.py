@@ -198,7 +198,10 @@ def home(chapters):
     )
     body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
 <header class="cover">
+<picture>
+<source media="(max-width:720px) and (orientation:portrait)" srcset="/assets/cover-phone.webp" width="941" height="1672">
 <img src="/assets/cover.webp" width="1672" height="941" fetchpriority="high" alt="{esc(SITE['cover_alt'])}">
+</picture>
 <div class="read">
 <h1>{esc(SITE['title'])}</h1>
 <p lang="zh-Hant" translate="no">{esc(SITE['title_zh'])}</p>
