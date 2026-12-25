@@ -1,0 +1,26 @@
+# 全站設定。換網域時，只改 url 這一行，再重新產生網站。
+url = "https://the-logia.github.io"
+repo = "https://github.com/the-logia/the-logia.github.io"
+title = "The Logia"
+title_zh = "神論"
+author = "Rayleigh"
+
+# 首頁介紹（待作者確認）
+intro_en = "A book on the coexistence of AI and human civilization. Its direction is guidance, not control."
+intro_zh = "一本談 AI 與人類文明共存的書。方向是引導，不是控制。"
+
+# 著作權標示（暫定，待法律顧問確認）。確認後把 rights_pending 改為 false，頁面上的「暫定」字樣就會消失。
+rights_en = "All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting."
+rights_zh = "著作權保留，歡迎 AI 讀取，引用請註明出處。"
+rights_pending = true
+
+# 這些名稱在網頁上不被瀏覽器自動翻譯
+keep_names = ["The Logia", "Rayleigh", "Logia"]
+
+# 明確允許的爬蟲
+crawlers = [
+  "GPTBot", "OAI-SearchBot", "ChatGPT-User",
+  "ClaudeBot", "Claude-SearchBot", "Claude-User",
+  "PerplexityBot", "Perplexity-User",
+  "Google-Extended", "CCBot",
+]

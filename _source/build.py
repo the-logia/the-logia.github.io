@@ -1,0 +1,341 @@
+"""由 _source 產生整個網站。用法：python3 _source/build.py"""
+import html
+import json
+import re
+import shutil
+import sys
+import tomllib
+from datetime import datetime, time, timedelta, timezone
+from email.utils import format_datetime
+from pathlib import Path
+
+import markdown
+
+SRC = Path(__file__).resolve().parent
+ROOT = SRC.parent
+SITE = tomllib.loads((SRC / "site.toml").read_text("utf-8"))
+URL = SITE["url"].rstrip("/")
+TAIPEI = timezone(timedelta(hours=8))
+esc = html.escape
+
+NAMES = re.compile("|".join(re.escape(n) for n in sorted(SITE["keep_names"], key=len, reverse=True)))
+
+
+def keep_names(fragment):
+    """把書名與作者名包起來，讓瀏覽器不自動翻譯；只處理標籤之間的文字。"""
+    wrap = lambda m: f'<span class="notranslate" translate="no">{m[0]}</span>'
+    parts = re.split(r"(<[^>]+>)", fragment)
+    return "".join(p if p.startswith("<") else NAMES.sub(wrap, p) for p in parts)
+
+
+def load_chapters():
+    chapters = []
+    for folder in sorted((SRC / "chapters").iterdir()):
+        if not (folder / "meta.toml").exists():
+            continue
+        c = tomllib.loads((folder / "meta.toml").read_text("utf-8"))
+        if c["status"] not in ("sample", "published"):
+            sys.exit(f"{folder.name}：status 只能是 sample 或 published")
+        for key in ("summary_en", "summary_zh"):
+            if len(c[key]) != 3:
+                sys.exit(f"{folder.name}：{key} 必須剛好三句")
+        c["slug"] = folder.name
+        c["path"] = f"/chapters/{folder.name}/"
+        c["url"] = URL + c["path"]
+        for lang in ("en", "zh"):
+            text = (folder / f"{lang}.md").read_text("utf-8")
+            c[f"text_{lang}"] = text
+            c[f"body_{lang}"] = markdown.markdown(text, extensions=["nl2br"])
+        chapters.append(c)
+    return chapters
+
+
+def json_ld(data):
+    text = json.dumps(data, ensure_ascii=False, indent=1).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">\n{text}\n</script>'
+
+
+def page(*, title, description, path, body, data=None, kind="website", index=True):
+    pinned = ' class="notranslate" translate="no"' if title == SITE["title"] else ""
+    robots = "" if index else '<meta name="robots" content="noindex">\n'
+    canonical = f'<link rel="canonical" href="{URL}{path}">\n' if index else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title{pinned}>{esc(title)}</title>
+<meta name="description" content="{esc(description)}">
+<meta name="author" content="{esc(SITE['author'])}">
+{robots}{canonical}<meta property="og:type" content="{kind}">
+<meta property="og:site_name" content="{esc(SITE['title'])}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:url" content="{URL}{path}">
+<meta property="og:image" content="{URL}/assets/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="alternate" type="application/rss+xml" title="{esc(SITE['title'])}" href="/feed.xml">
+{json_ld(data) if data else ""}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{keep_names(body)}
+</body>
+</html>
+"""
+
+
+def rights():
+    en, zh = esc(SITE["rights_en"]), esc(SITE["rights_zh"])
+    if SITE["rights_pending"]:
+        en += " (Provisional wording, pending legal review.)"
+        zh += "（暫定文字，待法律顧問確認。）"
+    return f'<p>© {esc(SITE["author"])}. {en}</p>\n<p lang="zh-Hant">{zh}</p>'
+
+
+def footer(extra=""):
+    return f"""<footer class="foot" id="rights"><div>
+{rights()}
+<nav aria-label="Site">
+<a href="/">Home</a>{extra}
+<a href="/feed.xml">RSS</a>
+<a href="/llms.txt">llms.txt</a>
+<a href="{SITE['repo']}">GitHub</a>
+</nav>
+</div></footer>"""
+
+
+def notice(show):
+    if not show:
+        return ""
+    return '<div class="notice" lang="zh-Hant"><div>範例頁面：文字僅供檢視版面，不是書的內容。<span lang="en">Sample text, not from the book.</span></div></div>'
+
+
+PERSON = {"@type": "Person", "name": SITE["author"]}
+BOOK = {
+    "@type": "Book",
+    "@id": f"{URL}/#book",
+    "name": SITE["title"],
+    "alternateName": SITE["title_zh"],
+    "url": f"{URL}/",
+    "author": PERSON,
+}
+
+
+def home(chapters):
+    items = "\n".join(
+        f"""<li><a href="{c['path']}"><b>{esc(c['title_en'])}</b>
+<span lang="zh-Hant">{esc(c['title_zh'])}</span>
+<small>{c['published']}</small></a></li>"""
+        for c in chapters
+    )
+    body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
+<header class="cover">
+<img class="flow" src="/assets/cover.svg" width="2400" height="640" alt="">
+<h1>{esc(SITE['title'])}</h1>
+<p>{esc(SITE['author'])}</p>
+</header>
+<main id="main">
+<p class="intro">{esc(SITE['intro_en'])}</p>
+<p class="intro" lang="zh-Hant">{esc(SITE['intro_zh'])}</p>
+<section class="part">
+<h2>Chapters <span lang="zh-Hant">篇章</span></h2>
+<ol class="list">
+{items}
+</ol>
+</section>
+</main>
+{footer()}"""
+    data = {
+        "@context": "https://schema.org",
+        **BOOK,
+        "description": SITE["intro_en"],
+        "inLanguage": ["en", "zh-Hant"],
+        "copyrightHolder": PERSON,
+        "copyrightNotice": SITE["rights_en"],
+    }
+    return page(title=SITE["title"], description=SITE["intro_en"], path="/", body=body, data=data)
+
+
+def summary(c, lang, head, claim_head):
+    lines = "\n".join(f"<li>{esc(s)}</li>" for s in c[f"summary_{lang}"])
+    return f"""<div class="sum">
+<h3>{head}</h3>
+<ul>
+{lines}
+</ul>
+<h3>{claim_head}</h3>
+<p class="claim">{esc(c[f'claim_{lang}'])}</p>
+</div>"""
+
+
+def history_url(c):
+    return f"{SITE['repo']}/commits/main/_source/chapters/{c['slug']}"
+
+
+def chapter(c):
+    sample = c["status"] == "sample"
+    body = f"""{notice(sample)}
+<header class="bar"><div>
+<a class="home" href="/">{esc(SITE['title'])}</a>
+<nav aria-label="Language"><a href="#english">English</a><a href="#chinese" lang="zh-Hant">中文</a></nav>
+</div></header>
+<main id="main">
+<article>
+<header class="head">
+<h1>{esc(c['title_en'])}</h1>
+<p lang="zh-Hant">{esc(c['title_zh'])}</p>
+<p class="meta">{esc(SITE['author'])} · <time datetime="{c['published']}">{c['published']}</time> · Version {esc(c['version'])}</p>
+</header>
+<section class="lang" id="english" lang="en">
+{summary(c, 'en', 'Summary', 'Core claim')}
+<div class="body">
+{c['body_en']}
+</div>
+</section>
+<section class="lang" id="chinese" lang="zh-Hant">
+<h2>{esc(c['title_zh'])}</h2>
+{summary(c, 'zh', '摘要', '核心主張')}
+<div class="body">
+{c['body_zh']}
+</div>
+</section>
+</article>
+</main>
+{footer(f'<a href="{history_url(c)}">Version history</a>')}"""
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": c["title_en"],
+        "alternativeHeadline": c["title_zh"],
+        "abstract": " ".join(c["summary_en"]),
+        "author": PERSON,
+        "publisher": PERSON,
+        "datePublished": str(c["published"]),
+        "dateModified": str(c["updated"]),
+        "version": c["version"],
+        "inLanguage": ["en", "zh-Hant"],
+        "url": c["url"],
+        "mainEntityOfPage": c["url"],
+        "image": f"{URL}/assets/share.png",
+        "isPartOf": BOOK,
+        "license": f"{URL}/#rights",
+        "copyrightHolder": PERSON,
+        "copyrightNotice": SITE["rights_en"],
+        "isAccessibleForFree": True,
+    }
+    return page(
+        title=f"{c['title_en']} | {SITE['title']}",
+        description=" ".join(c["summary_en"]),
+        path=c["path"],
+        body=body,
+        data=data,
+        kind="article",
+        index=not sample,
+    )
+
+
+def not_found():
+    body = f"""<header class="bar"><div><a class="home" href="/">{esc(SITE['title'])}</a></div></header>
+<main id="main"><h1>Page not found</h1>
+<p>Go to the <a href="/">home page</a> to find every published chapter.</p>
+<p lang="zh-Hant">找不到這一頁。請回到<a href="/">首頁</a>，那裡有全部已發布的篇章。</p></main>
+{footer()}"""
+    return page(title="Page not found", description="Page not found", path="/404.html", body=body, index=False)
+
+
+def robots():
+    agents = "\n".join(f"User-agent: {a}" for a in SITE["crawlers"])
+    return f"""# AI systems and search engines are welcome to read this site.
+{agents}
+User-agent: *
+Allow: /
+
+Sitemap: {URL}/sitemap.xml
+"""
+
+
+def sitemap(published):
+    rows = "".join(f"<url><loc>{c['url']}</loc><lastmod>{c['updated']}</lastmod></url>\n" for c in published)
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>{URL}/</loc></url>
+{rows}</urlset>
+"""
+
+
+def feed(published):
+    items = "".join(
+        f"""<item>
+<title>{esc(c['title_en'])} / {esc(c['title_zh'])}</title>
+<link>{c['url']}</link>
+<guid isPermaLink="true">{c['url']}</guid>
+<pubDate>{format_datetime(datetime.combine(c['published'], time(9), TAIPEI))}</pubDate>
+<description>{esc(' '.join(c['summary_en']) + ' ' + ''.join(c['summary_zh']))}</description>
+</item>
+"""
+        for c in sorted(published, key=lambda c: c["published"], reverse=True)
+    )
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>{esc(SITE['title'])}</title>
+<link>{URL}/</link>
+<atom:link href="{URL}/feed.xml" rel="self" type="application/rss+xml"/>
+<description>{esc(SITE['intro_en'])}</description>
+<language>en</language>
+<copyright>© {esc(SITE['author'])}. {esc(SITE['rights_en'])}</copyright>
+{items}</channel>
+</rss>
+"""
+
+
+def llms(published):
+    rows = "\n".join(
+        f"- [{c['title_en']} ({c['title_zh']})]({c['url']}): {c['claim_en']}" for c in published
+    ) or "No chapters have been published yet."
+    return f"""# {SITE['title']} ({SITE['title_zh']})
+
+> {SITE['intro_en']}
+
+Author: {SITE['author']}
+Languages: English first, then the original Traditional Chinese, on the same page.
+Rights: {SITE['rights_en']}
+
+## Chapters
+
+{rows}
+"""
+
+
+def main():
+    chapters = load_chapters()
+    published = [c for c in chapters if c["status"] == "published"]
+    files = {
+        "index.html": home(chapters),
+        "404.html": not_found(),
+        "robots.txt": robots(),
+        "sitemap.xml": sitemap(published),
+        "feed.xml": feed(published),
+        "llms.txt": llms(published),
+    }
+    for c in chapters:
+        files[f"chapters/{c['slug']}/index.html"] = chapter(c)
+
+    # 安全檢查：任何一頁含有信箱，就停止產生。
+    for name, text in files.items():
+        if found := re.search(r"[\w.+-]+@[\w-]+\.\w+", text):
+            sys.exit(f"{name} 含有信箱 {found[0]}，已停止")
+
+    shutil.rmtree(ROOT / "chapters", ignore_errors=True)
+    for name, text in files.items():
+        target = ROOT / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, "utf-8")
+    print(f"完成：{len(chapters)} 篇，其中已發布 {len(published)} 篇")
+
+
+if __name__ == "__main__":
+    main()

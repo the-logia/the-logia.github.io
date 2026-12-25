@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>The Logia</title>
+<link>https://the-logia.github.io/</link>
+<atom:link href="https://the-logia.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+<description>A book on the coexistence of AI and human civilization. Its direction is guidance, not control.</description>
+<language>en</language>
+<copyright>© Rayleigh. All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting.</copyright>
+</channel>
+</rss>

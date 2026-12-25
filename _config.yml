@@ -1,0 +1,3 @@
+# GitHub Pages：README 與 _source 只留在倉庫，不出現在網站上。
+exclude:
+  - README.md
