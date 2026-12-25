@@ -2,7 +2,7 @@
 
 邏輯形上學：給生命另一種可能
 
-Rayleigh 著
+Rayleigh Wang 著
 
 Website: https://the-logia.github.io
 

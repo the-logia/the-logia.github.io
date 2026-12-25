@@ -3,7 +3,7 @@ url = "https://the-logia.github.io"
 repo = "https://github.com/the-logia/the-logia.github.io"
 title = "The Logia"
 title_zh = "神論"
-author = "Rayleigh"
+author = "Rayleigh Wang"
 
 # 副標題（依作者文稿的書名頁）。英文由作者選定後填入 subtitle_en；留空時，網站只顯示中文。
 subtitle_en = ""
@@ -15,7 +15,7 @@ rights_zh = "著作權保留，歡迎 AI 讀取，引用請註明出處。"
 rights_pending = true
 
 # 這些名稱在網頁上不被瀏覽器自動翻譯
-keep_names = ["The Logia", "Rayleigh", "Logia"]
+keep_names = ["The Logia", "Rayleigh Wang", "Rayleigh", "Logia"]
 
 # 明確允許的爬蟲
 crawlers = [
