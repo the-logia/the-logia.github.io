@@ -137,7 +137,7 @@ def page(*, title, description, path, body, data=None, kind="website", index=Tru
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{URL}{path}">
-<meta property="og:image" content="{URL}/assets/share.png">
+<meta property="og:image" content="{URL}/assets/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css">
@@ -198,12 +198,14 @@ def home(chapters):
     )
     body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
 <header class="cover">
-<img class="flow" src="/assets/cover.svg" width="2400" height="640" alt="">
+<img src="/assets/cover.webp" width="1672" height="941" fetchpriority="high" alt="{esc(SITE['cover_alt'])}">
+<div class="read">
 <h1>{esc(SITE['title'])}</h1>
-<p class="zh" lang="zh-Hant" translate="no">{esc(SITE['title_zh'])}</p>
-<p class="sub">{text(SITE['subtitle_en'])}</p>
-<p class="sub" lang="zh-Hant">{text(SITE['subtitle_zh'])}</p>
+<p lang="zh-Hant" translate="no">{esc(SITE['title_zh'])}</p>
+<p>{text(SITE['subtitle_en'])}</p>
+<p lang="zh-Hant">{text(SITE['subtitle_zh'])}</p>
 <p>{esc(SITE['author'])}</p>
+</div>
 </header>
 <main id="main">
 <section class="part">
@@ -220,6 +222,7 @@ def home(chapters):
         "alternativeHeadline": [SITE["subtitle_en"], SITE["subtitle_zh"]],
         "description": SITE["subtitle_en"],
         "inLanguage": ["en", "zh-Hant"],
+        "image": f"{URL}/assets/share.jpg",
         "copyrightHolder": PERSON,
         "copyrightNotice": SITE["rights_en"],
     }
@@ -286,7 +289,7 @@ def chapter(c):
         "inLanguage": ["en", "zh-Hant"],
         "url": c["url"],
         "mainEntityOfPage": c["url"],
-        "image": f"{URL}/assets/share.png",
+        "image": f"{URL}/assets/share.jpg",
         "isPartOf": BOOK,
         "license": f"{URL}/#rights",
         "copyrightHolder": PERSON,

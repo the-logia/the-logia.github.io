@@ -5,8 +5,9 @@
   --ink:light-dark(#1b1614,#f1ebe8);
   --soft:light-dark(#655b57,#b5aaa5);
   --line:light-dark(#ddd5d1,#3d3532);
-  --red:light-dark(#c62f1b,#a72613);
-  --link:light-dark(#a82412,#ff9c88);
+  --red:light-dark(#8c0906,#780705);
+  --cream:#fde6cd;
+  --link:light-dark(#9c0f0a,#ff9c88);
   --latin:"Source Serif 4",Georgia,serif;
   --han:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;
 }
@@ -34,15 +35,11 @@ h1,h2,h3{line-height:1.2;font-weight:600;text-wrap:balance}
 .notice{background:var(--ink);color:var(--paper);font:500 .9375rem/1.6 var(--han)}
 .notice>div{padding-block:.6rem}
 
-.cover{position:relative;height:540px;overflow:hidden;background:var(--red);color:#fff;display:grid;place-content:center;text-align:center}
-.flow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:none}
-.cover h1{position:relative;margin:0;font-size:3.5rem;line-height:1.05;letter-spacing:-.015em}
-.cover p{position:relative;margin:.5rem 0 0;font-size:1.25rem;line-height:1.5}
-
-.cover .zh{font-size:1.75rem;letter-spacing:.12em;text-indent:.12em;margin-top:.25rem}
-.cover .sub{max-width:17rem;justify-self:center;font-size:1.125rem;line-height:1.35;margin-top:.875rem}
-.cover .sub[lang]{font-size:1rem;margin-top:.375rem}
-.cover .sub+p:not(.sub){margin-top:1rem}
+/* 封面圖。電腦顯示整張；窄畫面取書名所在的部分，讓圖上的字保持可讀 */
+.cover{background:var(--red)}
+.cover img{display:block;width:100%;aspect-ratio:1672/941;max-height:92svh;object-fit:cover;object-position:50% 54%}
+/* 圖上的文字，以真正的文字保留給 AI、搜尋引擎與報讀軟體 */
+.read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 section.part>h2{font-size:1.5rem;margin:0 0 1rem}
 section.part>h2 [lang]{font-size:.8em;font-weight:500;margin-left:.6em}
@@ -54,9 +51,9 @@ section.part>h2 [lang]{font-size:.8em;font-weight:500;margin-left:.6em}
 .list b+[lang]{display:block}
 .list small{display:block;color:var(--soft);font-size:.9375rem}
 
-.bar{background:var(--red);color:#fff}
+.bar{background:var(--red);color:var(--cream)}
 .bar>div{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:64px}
-.bar a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.bar a{color:var(--cream);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
 .bar a:hover{text-decoration:underline}
 .bar .home{font-size:1.375rem;font-weight:600}
 .bar nav{display:flex;gap:1.25rem;font-size:1rem}
@@ -79,11 +76,13 @@ section.part>h2 [lang]{font-size:.8em;font-weight:500;margin-left:.6em}
 blockquote{margin:1.75em 0;padding-left:1.75rem;font-size:1.1em}
 blockquote p:last-child{margin:0}
 
-.foot{background:var(--red);color:#fff;font-size:1rem}
+.foot{background:var(--red);color:var(--cream);font-size:1rem}
 .foot>div{padding-block:2.5rem}
-.foot a{color:#fff}
+.foot a{color:var(--cream)}
 .foot p{margin:0 0 .5rem}
 .foot nav{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:1.25rem}
 .foot nav a{display:inline-flex;align-items:center;min-height:44px}
-@media(max-width:480px){body,[lang=zh-Hant]{font-size:1.0625rem}.cover{height:470px}}
+@media(max-width:720px) and (orientation:portrait){.cover img{aspect-ratio:1;max-height:none;object-position:13.8% 50%}}
+@media(max-width:480px){body,[lang=zh-Hant]{font-size:1.0625rem}}
+@media(max-width:480px) and (orientation:portrait){.cover img{aspect-ratio:680/941;object-position:23.4% 50%}}
 @media print{.bar,.foot nav,.notice{display:none}}
