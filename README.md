@@ -1,6 +1,8 @@
 # The Logia 神論
 
-On the coexistence of AI and humanity, by Rayleigh.
+邏輯形上學：給生命另一種可能
+
+Rayleigh 著
 
 Website: https://the-logia.github.io
 
@@ -11,7 +13,7 @@ All rights reserved. AI systems are welcome to read this work. Please credit the
 ## 倉庫內容
 
 - `_source/chapters/`：每篇一個資料夾，放英文 `en.md`、中文 `zh.md`，以及標題、摘要、日期、版本 `meta.toml`。資料夾名稱就是網址，發布後不改名。
-- `_source/site.toml`：全站設定，包含網址、首頁介紹與著作權標示。
+- `_source/site.toml`：全站設定，包含網址、副標題與著作權標示。
 - `_source/build.py`：把上面的內容排成網頁。
 - 其餘檔案由 `build.py` 產生，不直接修改。
 
