@@ -23,4 +23,11 @@ All rights reserved. AI systems are welcome to read this work. Please credit the
 2. 執行 `pip install -r _source/requirements.txt` 與 `python3 _source/build.py`。
 3. 首頁、篇章頁、sitemap、RSS 與 llms.txt 一起更新，提交即可。
 
+## 換行
+
+網頁上的一行只在標點之後換行，由 `build.py` 與樣式自動處理，書稿裡不必加換行。
+
+- 中文分句連標點 18 字以內，在 360 像素寬的手機上可以完整放進一行。
+- 比一行還長的分句會單獨起行，在內部平均分成兩行以上。
+
 第一篇發布時，刪除範例資料夾 `01-sample`。

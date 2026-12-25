@@ -29,6 +29,72 @@ def keep_names(fragment):
     return "".join(p if p.startswith("<") else NAMES.sub(wrap, p) for p in parts)
 
 
+# 一行只在標點之後換行：把每個分句包成一個單位，由樣式控制換行，不在文字裡加任何字元。
+CLAUSE_END = re.compile(
+    r"(?:[，。、；：！？…—～]+[」』）》〉”’]*)+"  # 中文標點，連同後面的下引號
+    r"|[,.;:!?]+[\"'”’)\]]*(?=\s)"  # 英文標點，後面必須是空格，所以 3.14 與 .dh. 不會被切開
+)
+BLOCK = re.compile(r"(<(p|li|h[1-6])>)(.*?)(</\2>)", re.S)
+
+
+def clauses(fragment):
+    """fragment 是一個段落裡面的 HTML。"""
+    out, open_tags, inside = [], [], False
+
+    def start():
+        nonlocal inside
+        if not inside:
+            out.append('<span class="c">' + "".join(open_tags))
+            inside = True
+
+    def end():
+        nonlocal inside
+        if inside:
+            out.append("".join(f"</{re.match(r'<(\w+)', t)[1]}>" for t in reversed(open_tags)) + "</span>")
+            inside = False
+
+    for token in re.split(r"(<[^>]+>)", fragment):
+        if token.startswith("</"):
+            start()
+            out.append(token)
+            open_tags.pop()
+        elif token.startswith("<br"):
+            end()
+            out.append(token)
+        elif token.startswith("<img"):
+            start()
+            out.append(token)
+        elif token.startswith("<"):
+            start()
+            out.append(token)
+            open_tags.append(token)
+        else:
+            text, pos = html.unescape(token), 0
+            in_link = any(t.startswith("<a") for t in open_tags)
+            cuts = [] if in_link else [m.end() for m in CLAUSE_END.finditer(text)]
+            for cut in [*cuts, len(text)]:
+                piece = text[pos:cut]
+                pos = cut
+                body = piece if inside else piece.lstrip()
+                if not inside:
+                    out.append(piece[: len(piece) - len(body)])
+                if body:
+                    start()
+                    out.append(esc(body, quote=False))
+                if cut in cuts:
+                    end()
+    end()
+    # 標點落在強調標籤的結尾時，會留下空的標籤與單位，去掉它們
+    result = re.sub(r"<(strong|em)></\1>", "", "".join(out)).replace('<span class="c"></span>', "")
+    if bad := re.search(r'<span class="c">(?:<[^>]+>)*[，。、；：！？」』）》〉].{0,20}', result):
+        print(f"注意：有一行可能以標點開頭：{bad[0]}")
+    return result
+
+
+def text(value):
+    return clauses(esc(value, quote=False))
+
+
 def load_chapters():
     chapters = []
     for folder in sorted((SRC / "chapters").iterdir()):
@@ -44,9 +110,8 @@ def load_chapters():
         c["path"] = f"/chapters/{folder.name}/"
         c["url"] = URL + c["path"]
         for lang in ("en", "zh"):
-            text = (folder / f"{lang}.md").read_text("utf-8")
-            c[f"text_{lang}"] = text
-            c[f"body_{lang}"] = markdown.markdown(text, extensions=["nl2br"])
+            body = markdown.markdown((folder / f"{lang}.md").read_text("utf-8"), extensions=["nl2br"])
+            c[f"body_{lang}"] = BLOCK.sub(lambda m: m[1] + clauses(m[3]) + m[4], body)
         chapters.append(c)
     return chapters
 
@@ -93,7 +158,7 @@ def rights():
     if SITE["rights_pending"]:
         en += " (Provisional wording, pending legal review.)"
         zh += "（暫定文字，待法律顧問確認。）"
-    return f'<p>© {esc(SITE["author"])}. {en}</p>\n<p lang="zh-Hant">{zh}</p>'
+    return f'<p>© {clauses(esc(SITE["author"]) + ". " + en)}</p>\n<p lang="zh-Hant">{clauses(zh)}</p>'
 
 
 def footer(extra=""):
@@ -111,7 +176,7 @@ def footer(extra=""):
 def notice(show):
     if not show:
         return ""
-    return '<div class="notice" lang="zh-Hant"><div>範例頁面：文字僅供檢視版面，不是書的內容。<span lang="en">Sample text, not from the book.</span></div></div>'
+    return '<div class="notice" lang="zh-Hant"><div>' + clauses("範例頁面：文字僅供檢視版面，不是書的內容。Sample text, not from the book.") + "</div></div>"
 
 
 PERSON = {"@type": "Person", "name": SITE["author"]}
@@ -132,7 +197,7 @@ def home(chapters):
 <small>{c['published']}</small></a></li>"""
         for c in chapters
     )
-    subtitle_en = f'<p class="intro">{esc(SITE["subtitle_en"])}</p>\n' if SITE["subtitle_en"] else ""
+    subtitle_en = f'<p class="intro">{text(SITE["subtitle_en"])}</p>\n' if SITE["subtitle_en"] else ""
     body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
 <header class="cover">
 <img class="flow" src="/assets/cover.svg" width="2400" height="640" alt="">
@@ -141,7 +206,7 @@ def home(chapters):
 <p>{esc(SITE['author'])}</p>
 </header>
 <main id="main">
-{subtitle_en}<p class="intro" lang="zh-Hant">{esc(SITE['subtitle_zh'])}</p>
+{subtitle_en}<p class="intro" lang="zh-Hant">{text(SITE['subtitle_zh'])}</p>
 <section class="part">
 <h2>Chapters <span lang="zh-Hant">篇章</span></h2>
 <ol class="list">
@@ -162,14 +227,14 @@ def home(chapters):
 
 
 def summary(c, lang, head, claim_head):
-    lines = "\n".join(f"<li>{esc(s)}</li>" for s in c[f"summary_{lang}"])
+    lines = "\n".join(f"<li>{text(s)}</li>" for s in c[f"summary_{lang}"])
     return f"""<div class="sum">
 <h3>{head}</h3>
 <ul>
 {lines}
 </ul>
 <h3>{claim_head}</h3>
-<p class="claim">{esc(c[f'claim_{lang}'])}</p>
+<p class="claim">{text(c[f'claim_{lang}'])}</p>
 </div>"""
 
 
@@ -187,8 +252,8 @@ def chapter(c):
 <main id="main">
 <article>
 <header class="head">
-<h1>{esc(c['title_en'])}</h1>
-<p lang="zh-Hant">{esc(c['title_zh'])}</p>
+<h1>{text(c['title_en'])}</h1>
+<p lang="zh-Hant">{text(c['title_zh'])}</p>
 <p class="meta">{esc(SITE['author'])} · <time datetime="{c['published']}">{c['published']}</time> · Version {esc(c['version'])}</p>
 </header>
 <section class="lang" id="english" lang="en">
@@ -198,7 +263,7 @@ def chapter(c):
 </div>
 </section>
 <section class="lang" id="chinese" lang="zh-Hant">
-<h2>{esc(c['title_zh'])}</h2>
+<h2>{text(c['title_zh'])}</h2>
 {summary(c, 'zh', '摘要', '核心主張')}
 <div class="body">
 {c['body_zh']}
@@ -242,8 +307,8 @@ def chapter(c):
 def not_found():
     body = f"""<header class="bar"><div><a class="home" href="/">{esc(SITE['title'])}</a></div></header>
 <main id="main"><h1>Page not found</h1>
-<p>Go to the <a href="/">home page</a> to find every published chapter.</p>
-<p lang="zh-Hant">找不到這一頁。請回到<a href="/">首頁</a>，那裡有全部已發布的篇章。</p></main>
+<p>{clauses('Go to the <a href="/">home page</a> to find every published chapter.')}</p>
+<p lang="zh-Hant">{clauses('找不到這一頁。請回到<a href="/">首頁</a>，那裡有全部已發布的篇章。')}</p></main>
 {footer()}"""
     return page(title="Page not found", description="Page not found", path="/404.html", body=body, index=False)
 
@@ -327,15 +392,15 @@ def main():
         files[f"chapters/{c['slug']}/index.html"] = chapter(c)
 
     # 安全檢查：任何一頁含有信箱，就停止產生。
-    for name, text in files.items():
-        if found := re.search(r"[\w.+-]+@[\w-]+\.\w+", text):
+    for name, content in files.items():
+        if found := re.search(r"[\w.+-]+@[\w-]+\.\w+", content):
             sys.exit(f"{name} 含有信箱 {found[0]}，已停止")
 
     shutil.rmtree(ROOT / "chapters", ignore_errors=True)
-    for name, text in files.items():
+    for name, content in files.items():
         target = ROOT / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, "utf-8")
+        target.write_text(content, "utf-8")
     print(f"完成：{len(chapters)} 篇，其中已發布 {len(published)} 篇")
 
 

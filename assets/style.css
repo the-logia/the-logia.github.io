@@ -24,6 +24,8 @@ img{max-width:100%;height:auto}
 main,.foot>div,.bar>div,.notice>div{width:min(100% - 40px,42rem);margin-inline:auto}
 main{padding-block:clamp(2.5rem,6vw,4.5rem)}
 p{margin:0 0 1.15em}
+/* 一個分句是一個單位：放不下就整句移到下一行；比一行還長的分句才在內部換行，並平均分配 */
+.c{display:inline-block;max-width:100%;vertical-align:top;text-wrap:balance}
 h1,h2,h3{line-height:1.2;font-weight:600;text-wrap:balance}
 :is(h1,h2,h3):lang(zh-Hant){line-height:1.45}
 .skip{position:absolute;left:-999px}
@@ -83,5 +85,5 @@ blockquote p:last-child{margin:0}
 .foot p{margin:0 0 .5rem}
 .foot nav{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:1.25rem}
 .foot nav a{display:inline-flex;align-items:center;min-height:44px}
-@media(max-width:480px){.cover{height:470px}}
+@media(max-width:480px){body,[lang=zh-Hant]{font-size:1.0625rem}.cover{height:470px}}
 @media print{.bar,.foot nav,.notice{display:none}}
