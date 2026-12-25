@@ -5,8 +5,8 @@ title = "The Logia"
 title_zh = "神論"
 author = "Rayleigh Wang"
 
-# 副標題（依作者文稿的書名頁）。英文由作者選定後填入 subtitle_en；留空時，網站只顯示中文。
-subtitle_en = ""
+# 副標題（依作者文稿的書名頁，英文由作者選定）
+subtitle_en = "Logical Metaphysics: Another Possibility for Life"
 subtitle_zh = "邏輯形上學：給生命另一種可能"
 
 # 著作權標示（暫定，待法律顧問確認）。確認後把 rights_pending 改為 false，頁面上的「暫定」字樣就會消失。

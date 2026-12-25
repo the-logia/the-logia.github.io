@@ -1,5 +1,7 @@
 # The Logia 神論
 
+Logical Metaphysics: Another Possibility for Life
+
 邏輯形上學：給生命另一種可能
 
 Rayleigh Wang 著

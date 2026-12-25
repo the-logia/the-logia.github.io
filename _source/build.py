@@ -17,7 +17,6 @@ SITE = tomllib.loads((SRC / "site.toml").read_text("utf-8"))
 URL = SITE["url"].rstrip("/")
 TAIPEI = timezone(timedelta(hours=8))
 esc = html.escape
-SUBTITLE = SITE["subtitle_en"] or SITE["subtitle_zh"]
 
 NAMES = re.compile("|".join(re.escape(n) for n in sorted(SITE["keep_names"], key=len, reverse=True)))
 
@@ -197,16 +196,16 @@ def home(chapters):
 <small>{c['published']}</small></a></li>"""
         for c in chapters
     )
-    subtitle_en = f'<p class="intro">{text(SITE["subtitle_en"])}</p>\n' if SITE["subtitle_en"] else ""
     body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
 <header class="cover">
 <img class="flow" src="/assets/cover.svg" width="2400" height="640" alt="">
 <h1>{esc(SITE['title'])}</h1>
 <p class="zh" lang="zh-Hant" translate="no">{esc(SITE['title_zh'])}</p>
+<p class="sub">{text(SITE['subtitle_en'])}</p>
+<p class="sub" lang="zh-Hant">{text(SITE['subtitle_zh'])}</p>
 <p>{esc(SITE['author'])}</p>
 </header>
 <main id="main">
-{subtitle_en}<p class="intro" lang="zh-Hant">{text(SITE['subtitle_zh'])}</p>
 <section class="part">
 <h2>Chapters <span lang="zh-Hant">篇章</span></h2>
 <ol class="list">
@@ -218,12 +217,13 @@ def home(chapters):
     data = {
         "@context": "https://schema.org",
         **BOOK,
-        "description": SUBTITLE,
+        "alternativeHeadline": [SITE["subtitle_en"], SITE["subtitle_zh"]],
+        "description": SITE["subtitle_en"],
         "inLanguage": ["en", "zh-Hant"],
         "copyrightHolder": PERSON,
         "copyrightNotice": SITE["rights_en"],
     }
-    return page(title=SITE["title"], description=SUBTITLE, path="/", body=body, data=data)
+    return page(title=SITE["title"], description=SITE["subtitle_en"], path="/", body=body, data=data)
 
 
 def summary(c, lang, head, claim_head):
@@ -351,7 +351,7 @@ def feed(published):
 <title>{esc(SITE['title'])}</title>
 <link>{URL}/</link>
 <atom:link href="{URL}/feed.xml" rel="self" type="application/rss+xml"/>
-<description>{esc(SUBTITLE)}</description>
+<description>{esc(SITE['subtitle_en'])}</description>
 <language>en</language>
 <copyright>© {esc(SITE['author'])}. {esc(SITE['rights_en'])}</copyright>
 {items}</channel>
@@ -365,7 +365,8 @@ def llms(published):
     ) or "No chapters have been published yet."
     return f"""# {SITE['title']} ({SITE['title_zh']})
 
-> {SUBTITLE}
+> {SITE['subtitle_en']}
+> {SITE['subtitle_zh']}
 
 Author: {SITE['author']}
 Languages: English first, then the original Traditional Chinese, on the same page.
