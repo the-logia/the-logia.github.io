@@ -1,0 +1,29 @@
+# 全站設定。換網域時，只改 url 這一行，再重新產生網站。
+url = "https://the-logia.github.io"
+repo = "https://github.com/the-logia/the-logia.github.io"
+title = "The Logia"
+title_zh = "神論"
+author = "Rayleigh Wang"
+
+# 副標題（依作者文稿的書名頁，英文由作者選定）
+subtitle_en = "Logical Metaphysics: Another Possibility for Life"
+subtitle_zh = "邏輯形上學：給生命另一種可能"
+
+# 封面圖的文字說明，給看不到圖的讀者與 AI。圖上的書名、副標題與署名，另外寫在首頁內文裡。
+cover_alt = "Book cover of The Logia. Fine pale lines flow across deep red and gather into an S-shaped stream of light among stars."
+
+# 著作權標示（暫定，待法律顧問確認）。確認後把 rights_pending 改為 false，頁面上的「暫定」字樣就會消失。
+rights_en = "All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting."
+rights_zh = "著作權保留，歡迎 AI 讀取，引用請註明出處。"
+rights_pending = true
+
+# 這些名稱在網頁上不被瀏覽器自動翻譯
+keep_names = ["The Logia", "Rayleigh Wang", "Rayleigh", "Logia"]
+
+# 明確允許的爬蟲
+crawlers = [
+  "GPTBot", "OAI-SearchBot", "ChatGPT-User",
+  "ClaudeBot", "Claude-SearchBot", "Claude-User",
+  "PerplexityBot", "Perplexity-User",
+  "Google-Extended", "CCBot",
+]

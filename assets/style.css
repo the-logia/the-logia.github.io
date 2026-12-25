@@ -1,0 +1,87 @@
+@font-face{font-family:"Source Serif 4";src:url(source-serif-4.woff2) format("woff2");font-weight:200 900;font-display:swap}
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#fff,#171312);
+  --ink:light-dark(#1b1614,#f1ebe8);
+  --soft:light-dark(#655b57,#b5aaa5);
+  --line:light-dark(#ddd5d1,#3d3532);
+  --red:light-dark(#8c0906,#780705);
+  --cream:#fde6cd;
+  --link:light-dark(#9c0f0a,#ff9c88);
+  --latin:"Source Serif 4",Georgia,serif;
+  --han:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.1875rem/1.65 var(--latin);overflow-x:clip}
+:lang(zh-Hant){font-family:var(--han)}
+[lang=zh-Hant]{font-size:1.125rem;line-height:1.9}
+a{color:var(--link);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+img{max-width:100%;height:auto}
+main,.foot>div,.bar>div,.notice>div{width:min(100% - 40px,42rem);margin-inline:auto}
+main{padding-block:clamp(2.5rem,6vw,4.5rem)}
+p{margin:0 0 1.15em}
+/* 一個分句是一個單位：放不下就整句移到下一行；比一行還長的分句才在內部換行，並平均分配 */
+.c{display:inline-block;max-width:100%;vertical-align:top;text-wrap:balance}
+h1,h2,h3{line-height:1.2;font-weight:600;text-wrap:balance}
+:is(h1,h2,h3):lang(zh-Hant){line-height:1.45}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:1rem;top:1rem;z-index:2;background:var(--paper);padding:.5rem 1rem}
+
+.notice{background:var(--ink);color:var(--paper);font:500 .9375rem/1.6 var(--han)}
+.notice>div{padding-block:.6rem}
+
+/* 封面圖。電腦用橫式，手機用直式；高度不超過畫面，讓下方的篇章露出一點 */
+.cover{background:var(--red)}
+.cover img{display:block;width:100%;aspect-ratio:1672/941;max-height:92svh;object-fit:cover;object-position:50% 54%}
+/* 圖上的文字，以真正的文字保留給 AI、搜尋引擎與報讀軟體 */
+.read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+section.part>h2{font-size:1.5rem;margin:0 0 1rem}
+section.part>h2 [lang]{font-size:.8em;font-weight:500;margin-left:.6em}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{border-bottom:1px solid var(--line)}
+.list a{display:block;padding:1.1rem 0;color:inherit;text-decoration:none}
+.list a:hover b{text-decoration:underline;text-decoration-thickness:1px}
+.list b{display:block;font-size:1.375rem;line-height:1.3;font-weight:600}
+.list b+[lang]{display:block}
+.list small{display:block;color:var(--soft);font-size:.9375rem}
+
+.bar{background:var(--red);color:var(--cream)}
+.bar>div{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:64px}
+.bar a{color:var(--cream);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.bar a:hover{text-decoration:underline}
+.bar .home{font-size:1.375rem;font-weight:600}
+.bar nav{display:flex;gap:1.25rem;font-size:1rem}
+
+.head h1{font-size:clamp(2.125rem,6.5vw,3rem);line-height:1.1;margin:0 0 .35em}
+.head h1+p{font-size:1.5rem;font-weight:500;line-height:1.5;margin:0 0 1rem}
+.meta{color:var(--soft);font-size:.9375rem;line-height:1.6;margin:0}
+.lang{margin-top:3rem}
+.lang+.lang{margin-top:4.5rem;padding-top:3.5rem;border-top:1px solid var(--line)}
+.lang>h2{font-size:2rem;margin:0 0 1.5rem}
+.sum{margin:0 0 2.75rem}
+.sum h3{font-size:1.0625rem;color:var(--soft);margin:0 0 .5rem}
+.sum ul{margin:0 0 1.75rem;padding-left:1.2em}
+.sum li{margin-bottom:.3em}
+.claim{font-size:1.5rem;line-height:1.4;font-weight:500;margin:0;text-wrap:balance}
+.claim:lang(zh-Hant){font-size:1.375rem;line-height:1.7}
+.body h2,.body h3{margin:2.25em 0 .7em}
+.body h2{font-size:1.4375rem}
+.body h3{font-size:1.1875rem}
+blockquote{margin:1.75em 0;padding-left:1.75rem;font-size:1.1em}
+blockquote p:last-child{margin:0}
+
+.foot{background:var(--red);color:var(--cream);font-size:1rem}
+.foot>div{padding-block:2.5rem}
+.foot a{color:var(--cream)}
+.foot p{margin:0 0 .5rem}
+.foot nav{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:1.25rem}
+.foot nav a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:720px) and (orientation:portrait){.cover img{aspect-ratio:941/1672;object-position:50% 48%}}
+@media(max-width:480px){body,[lang=zh-Hant]{font-size:1.0625rem}}
+@media print{.bar,.foot nav,.notice{display:none}}
