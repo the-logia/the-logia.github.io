@@ -17,6 +17,8 @@ SITE = tomllib.loads((SRC / "site.toml").read_text("utf-8"))
 URL = SITE["url"].rstrip("/")
 TAIPEI = timezone(timedelta(hours=8))
 esc = html.escape
+# 同名的書與刊物不少，首頁標題一併放中文書名與作者，讓 AI 與搜尋引擎分得清楚
+HOME_TITLE = f"{SITE['title']} {SITE['title_zh']} | {SITE['author']}"
 
 NAMES = re.compile("|".join(re.escape(n) for n in sorted(SITE["keep_names"], key=len, reverse=True)))
 
@@ -96,7 +98,7 @@ def text(value):
 
 def load_chapters():
     chapters = []
-    for folder in sorted((SRC / "chapters").iterdir()):
+    for folder in sorted((SRC / "chapters").glob("*/")):
         if not (folder / "meta.toml").exists():
             continue
         c = tomllib.loads((folder / "meta.toml").read_text("utf-8"))
@@ -105,6 +107,10 @@ def load_chapters():
         for key in ("summary_en", "summary_zh"):
             if len(c[key]) != 3:
                 sys.exit(f"{folder.name}：{key} 必須剛好三句")
+        blank = [k for k, v in c.items() if v == "" or (isinstance(v, list) and "" in v)]
+        waiting = [n for n in ("en.md", "zh.md") if "待放入" in (folder / n).read_text("utf-8")]
+        if blank or waiting:
+            sys.exit(f"{folder.name}：還沒填好 {'、'.join(blank + waiting)}，已停止")
         c["slug"] = folder.name
         c["path"] = f"/chapters/{folder.name}/"
         c["url"] = URL + c["path"]
@@ -121,7 +127,7 @@ def json_ld(data):
 
 
 def page(*, title, description, path, body, data=None, kind="website", index=True):
-    pinned = ' class="notranslate" translate="no"' if title == SITE["title"] else ""
+    pinned = ' class="notranslate" translate="no"' if title == HOME_TITLE else ""
     robots = "" if index else '<meta name="robots" content="noindex">\n'
     canonical = f'<link rel="canonical" href="{URL}{path}">\n' if index else ""
     return f"""<!DOCTYPE html>
@@ -157,7 +163,7 @@ def rights():
     if SITE["rights_pending"]:
         en += " (Provisional wording, pending legal review.)"
         zh += "（暫定文字，待法律顧問確認。）"
-    return f'<p>© {clauses(esc(SITE["author"]) + ". " + en)}</p>\n<p lang="zh-Hant">{clauses(zh)}</p>'
+    return f'<p>© {SITE["rights_year"]} {clauses(esc(SITE["author"]) + ". " + en)}</p>\n<p lang="zh-Hant">{clauses(zh)}</p>'
 
 
 def footer(extra=""):
@@ -179,6 +185,12 @@ def notice(show):
 
 
 PERSON = {"@type": "Person", "name": SITE["author"]}
+RIGHTS = {
+    "copyrightHolder": PERSON,
+    "copyrightYear": SITE["rights_year"],
+    "copyrightNotice": f"© {SITE['rights_year']} {SITE['author']}. {SITE['rights_en']}",
+    "usageInfo": f"{URL}/#rights",
+}
 BOOK = {
     "@type": "Book",
     "@id": f"{URL}/#book",
@@ -195,6 +207,9 @@ def home(chapters):
 <span lang="zh-Hant">{esc(c['title_zh'])}</span>
 <small>{c['published']}</small></a></li>"""
         for c in chapters
+    )
+    listing = f'<ol class="list">\n{items}\n</ol>' if chapters else (
+        f'<p>{text(SITE["opening_en"])}</p>\n<p lang="zh-Hant">{text(SITE["opening_zh"])}</p>'
     )
     body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
 <header class="cover">
@@ -213,9 +228,7 @@ def home(chapters):
 <main id="main">
 <section class="part">
 <h2>Chapters <span lang="zh-Hant">篇章</span></h2>
-<ol class="list">
-{items}
-</ol>
+{listing}
 </section>
 </main>
 {footer()}"""
@@ -226,10 +239,9 @@ def home(chapters):
         "description": SITE["subtitle_en"],
         "inLanguage": ["en", "zh-Hant"],
         "image": f"{URL}/assets/share.jpg",
-        "copyrightHolder": PERSON,
-        "copyrightNotice": SITE["rights_en"],
+        **RIGHTS,
     }
-    return page(title=SITE["title"], description=SITE["subtitle_en"], path="/", body=body, data=data)
+    return page(title=HOME_TITLE, description=SITE["subtitle_en"], path="/", body=body, data=data)
 
 
 def summary(c, lang, head, claim_head):
@@ -294,9 +306,7 @@ def chapter(c):
         "mainEntityOfPage": c["url"],
         "image": f"{URL}/assets/share.jpg",
         "isPartOf": BOOK,
-        "license": f"{URL}/#rights",
-        "copyrightHolder": PERSON,
-        "copyrightNotice": SITE["rights_en"],
+        **RIGHTS,
         "isAccessibleForFree": True,
     }
     return page(
@@ -359,7 +369,7 @@ def feed(published):
 <atom:link href="{URL}/feed.xml" rel="self" type="application/rss+xml"/>
 <description>{esc(SITE['subtitle_en'])}</description>
 <language>en</language>
-<copyright>© {esc(SITE['author'])}. {esc(SITE['rights_en'])}</copyright>
+<copyright>© {SITE["rights_year"]} {esc(SITE['author'])}. {esc(SITE['rights_en'])}</copyright>
 {items}</channel>
 </rss>
 """
@@ -376,7 +386,7 @@ def llms(published):
 
 Author: {SITE['author']}
 Languages: English first, then the original Traditional Chinese, on the same page.
-Rights: {SITE['rights_en']}
+Rights: {RIGHTS['copyrightNotice']}
 
 ## Chapters
 

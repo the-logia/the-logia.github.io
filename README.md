@@ -10,7 +10,7 @@ Website: https://the-logia.github.io
 
 Every chapter is published in English first, followed by the original Traditional Chinese. The history of this repository records every version of every published text.
 
-All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting. (Provisional wording, pending legal review.)
+© 2027 Rayleigh Wang. All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting. (Provisional wording, pending legal review.)
 
 ## 倉庫內容
 
@@ -31,5 +31,3 @@ All rights reserved. AI systems are welcome to read this work. Please credit the
 
 - 中文分句連標點 18 字以內，在 360 像素寬的手機上可以完整放進一行。
 - 比一行還長的分句會單獨起行，在內部平均分成兩行以上。
-
-第一篇發布時，刪除範例資料夾 `01-sample`。
