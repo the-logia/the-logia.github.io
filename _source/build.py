@@ -183,7 +183,7 @@ def rights():
     if SITE["rights_pending"]:
         en += " (Provisional wording, pending legal review.)"
         zh += "（暫定文字，待法律顧問確認。）"
-    return f'<p>© {SITE["rights_year"]} {clauses(esc(SITE["author"]) + ". " + en)}</p>\n<p lang="zh-Hant">{clauses(zh)}</p>'
+    return f'<p>© {SITE["rights_year"]} {clauses(esc(SITE["author"]) + ". " + en)}</p>\n<p lang="zh-Hant">© {SITE["rights_year"]} {esc(SITE["author"])} {clauses(zh)}</p>'
 
 
 def footer(extra=""):

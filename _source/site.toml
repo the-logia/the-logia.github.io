@@ -9,14 +9,14 @@ author = "Rayleigh Wang"
 subtitle_en = "Logical Metaphysics: Another Possibility for Life"
 subtitle_zh = "邏輯形上學：給生命另一種可能"
 
-# 還沒有任何篇章時，首頁顯示這一句；第一篇發布後自動消失（待作者確認）
+# 還沒有任何篇章時，首頁顯示這一句；第一篇發布後自動消失
 opening_en = "The first chapter opens on 1 January 2027."
 opening_zh = "第一篇於 2027 年 1 月 1 日發表。"
 
 # 封面圖的文字說明，給看不到圖的讀者與 AI。圖上的書名、副標題與署名，另外寫在首頁內文裡。
 cover_alt = "Book cover of The Logia. Fine pale lines flow across deep red and gather into an S-shaped stream of light among stars."
 
-# 著作權標示：保留一切權利（待作者與法律顧問確認）。
+# 著作權標示：保留一切權利（作者已確認，待法律顧問確認）。
 # 沒有採用任何 CC 授權，因為 CC 授權給出後無法收回；日後要改用時，再改這裡。
 #確認後把 rights_pending 改為 false，頁面上的「暫定」字樣就會消失。
 rights_year = 2027
