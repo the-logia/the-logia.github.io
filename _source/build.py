@@ -300,7 +300,7 @@ def video(c):
     v = c["video"]
     names = {"zh-Hant": "中文", "en": "English"}
     tracks = "\n".join(
-        f'<track kind="captions" srclang="{lang}" label="{names[lang]}" src="{name}"{" default" if lang == "zh-Hant" else ""}>'
+        f'<track kind="captions" srclang="{lang}" label="{names[lang]}" src="{name}">'
         for lang, name in v["captions"].items()
     )
     return f"""<section class="lang" id="video">
