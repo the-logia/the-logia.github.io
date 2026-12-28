@@ -96,6 +96,21 @@ def text(value):
     return clauses(esc(value, quote=False))
 
 
+# 每篇固定四樣，依序：英文、中文、漢字與說明、影片
+TEXTS = ["en.md", "zh.md", "character.en.md", "character.zh.md", "video.zh.md"]
+
+
+def missing(table, prefix=""):
+    """列出還沒填的欄位，包含 [character] 與 [video] 裡面的。"""
+    out = []
+    for key, value in table.items():
+        if isinstance(value, dict):
+            out += missing(value, f"{prefix}{key}.")
+        elif value == "" or (isinstance(value, list) and "" in value):
+            out.append(prefix + key)
+    return out
+
+
 def load_chapters():
     chapters = []
     for folder in sorted((SRC / "chapters").glob("*/")):
@@ -107,16 +122,21 @@ def load_chapters():
         for key in ("summary_en", "summary_zh"):
             if len(c[key]) != 3:
                 sys.exit(f"{folder.name}：{key} 必須剛好三句")
-        blank = [k for k, v in c.items() if v == "" or (isinstance(v, list) and "" in v)]
-        waiting = [n for n in ("en.md", "zh.md") if "待放入" in (folder / n).read_text("utf-8")]
+        blank = missing(c)
+        waiting = [n for n in TEXTS if not (folder / n).exists() or "待放入" in (folder / n).read_text("utf-8")]
+        files = [c["character"]["image"], c["video"]["file"], c["video"]["poster"], *c["video"]["captions"].values()]
+        waiting += [n for n in files if n and not (folder / n).exists()]
         if blank or waiting:
             sys.exit(f"{folder.name}：還沒填好 {'、'.join(blank + waiting)}，已停止")
         c["slug"] = folder.name
         c["path"] = f"/chapters/{folder.name}/"
         c["url"] = URL + c["path"]
-        for lang in ("en", "zh"):
-            body = markdown.markdown((folder / f"{lang}.md").read_text("utf-8"), extensions=["nl2br"])
-            c[f"body_{lang}"] = BLOCK.sub(lambda m: m[1] + clauses(m[3]) + m[4], body)
+        if heavy := [n for n in files if (folder / n).stat().st_size > 50_000_000]:
+            sys.exit(f"{folder.name}：{'、'.join(heavy)} 超過 50 MB，已停止")
+        c["files"] = {n: folder / n for n in files}
+        for name in TEXTS:
+            body = markdown.markdown((folder / name).read_text("utf-8"), extensions=["nl2br"])
+            c[f"body_{name[:-3]}"] = BLOCK.sub(lambda m: m[1] + clauses(m[3]) + m[4], body)
         chapters.append(c)
     return chapters
 
@@ -260,12 +280,51 @@ def history_url(c):
     return f"{SITE['repo']}/commits/main/_source/chapters/{c['slug']}"
 
 
+def character(c):
+    k = c["character"]
+    return f"""<section class="lang" id="character">
+<h2>The character <span lang="zh-Hant">漢字</span></h2>
+<img class="glyph" src="{k['image']}" width="1200" height="1200" loading="lazy" alt="{esc(k['alt'])}">
+<p class="sound"><b lang="zh-Hant">{esc(k['char'])}</b> {esc(k['pinyin'])} <span lang="zh-Hant">{esc(k['zhuyin'])}</span></p>
+<p class="gloss">{text(k['gloss'])}</p>
+<div class="body">
+{c['body_character.en']}
+</div>
+<div class="body" lang="zh-Hant">
+{c['body_character.zh']}
+</div>
+</section>"""
+
+
+def video(c):
+    v = c["video"]
+    names = {"zh-Hant": "中文", "en": "English"}
+    tracks = "\n".join(
+        f'<track kind="captions" srclang="{lang}" label="{names[lang]}" src="{name}"{" default" if lang == "zh-Hant" else ""}>'
+        for lang, name in v["captions"].items()
+    )
+    return f"""<section class="lang" id="video">
+<h2>Video <span lang="zh-Hant">影片</span></h2>
+<video controls playsinline preload="none" width="1920" height="1080" poster="{v['poster']}">
+<source src="{v['file']}" type="video/mp4">
+{tracks}
+<a href="{v['file']}">Download the video</a>
+</video>
+<details>
+<summary>Transcript <span lang="zh-Hant">影片文字</span></summary>
+<div class="body" lang="zh-Hant">
+{c['body_video.zh']}
+</div>
+</details>
+</section>"""
+
+
 def chapter(c):
     sample = c["status"] == "sample"
     body = f"""{notice(sample)}
 <header class="bar"><div>
 <a class="home" href="/">{esc(SITE['title'])}</a>
-<nav aria-label="Language"><a href="#english">English</a><a href="#chinese" lang="zh-Hant">中文</a></nav>
+<nav aria-label="On this page"><a href="#english">English</a><a href="#chinese" lang="zh-Hant">中文</a><a href="#character" lang="zh-Hant">漢字</a><a href="#video" lang="zh-Hant">影片</a></nav>
 </div></header>
 <main id="main">
 <article>
@@ -287,9 +346,13 @@ def chapter(c):
 {c['body_zh']}
 </div>
 </section>
+{character(c)}
+{video(c)}
 </article>
 </main>
 {footer(f'<a href="{history_url(c)}">Version history</a>')}"""
+    v, k = c["video"], c["character"]
+    plain = lambda fragment: re.sub(r"\s*\n\s*", "\n", html.unescape(re.sub(r"<[^>]+>", "", fragment))).strip()
     data = {
         "@context": "https://schema.org",
         "@type": "Article",
@@ -304,7 +367,20 @@ def chapter(c):
         "inLanguage": ["en", "zh-Hant"],
         "url": c["url"],
         "mainEntityOfPage": c["url"],
-        "image": f"{URL}/assets/share.jpg",
+        "image": [
+            f"{URL}/assets/share.jpg",
+            {"@type": "ImageObject", "contentUrl": c["url"] + k["image"], "name": k["char"], "description": k["alt"]},
+        ],
+        "video": {
+            "@type": "VideoObject",
+            "name": c["title_en"],
+            "description": c["claim_en"],
+            "thumbnailUrl": c["url"] + v["poster"],
+            "contentUrl": c["url"] + v["file"],
+            "uploadDate": datetime.combine(c["published"], time(9), TAIPEI).isoformat(),
+            "duration": v["duration"],
+            "transcript": plain(c["body_video.zh"]),
+        },
         "isPartOf": BOOK,
         **RIGHTS,
         "isAccessibleForFree": True,
@@ -385,7 +461,7 @@ def llms(published):
 > {SITE['subtitle_zh']}
 
 Author: {SITE['author']}
-Languages: English first, then the original Traditional Chinese, on the same page.
+Each chapter page holds, in order: the English translation, the original Traditional Chinese, one Chinese character with notes, and a video with its transcript.
 Rights: {RIGHTS['copyrightNotice']}
 
 ## Chapters
@@ -418,6 +494,9 @@ def main():
         target = ROOT / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, "utf-8")
+    for c in chapters:
+        for name, source in c["files"].items():
+            shutil.copyfile(source, ROOT / "chapters" / c["slug"] / name)
     print(f"完成：{len(chapters)} 篇，其中已發布 {len(published)} 篇")
 
 

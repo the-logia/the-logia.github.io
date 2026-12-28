@@ -73,6 +73,15 @@ section.part>h2 [lang]{font-size:.8em;font-weight:500;margin-left:.6em}
 .body h2,.body h3{margin:2.25em 0 .7em}
 .body h2{font-size:1.4375rem}
 .body h3{font-size:1.1875rem}
+.lang>h2 span{font-size:.7em;font-weight:500;margin-left:.4em}
+.glyph{display:block;width:100%;max-width:28rem}
+.sound{font-size:1.375rem;margin:1.5rem 0 .25rem}
+.sound b{font-size:2rem;font-weight:500;margin-right:.35em}
+.gloss{margin-bottom:1.75rem;color:var(--soft)}
+.body+.body{margin-top:2rem}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000}
+details{margin-top:1.25rem}
+summary{cursor:pointer;min-height:44px;display:list-item;padding-block:.5rem;font-weight:500}
 blockquote{margin:1.75em 0;padding-left:1.75rem;font-size:1.1em}
 blockquote p:last-child{margin:0}
 
