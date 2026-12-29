@@ -10,7 +10,7 @@ Website: https://the-logia.com
 
 Every chapter holds, in order: the English translation, the original Traditional Chinese, one Chinese character with notes, and a video. The history of this repository records every version of every published text.
 
-© 2027 Rayleigh Wang. All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting. (Provisional wording, pending legal review.)
+© 2027 Rayleigh Wang. All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting.
 
 ## 倉庫內容
 
