@@ -1,5 +1,5 @@
 # 全站設定。換網域時，只改 url 這一行，再重新產生網站。
-url = "https://the-logia.github.io"
+url = "https://the-logia.com"
 repo = "https://github.com/the-logia/the-logia.github.io"
 title = "The Logia"
 title_zh = "神論"

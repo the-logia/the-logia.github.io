@@ -6,7 +6,7 @@ Logical Metaphysics: Another Possibility for Life
 
 Rayleigh Wang 著
 
-Website: https://the-logia.github.io
+Website: https://the-logia.com
 
 Every chapter holds, in order: the English translation, the original Traditional Chinese, one Chinese character with notes, and a video. The history of this repository records every version of every published text.
 
