@@ -96,8 +96,9 @@ def text(value):
     return clauses(esc(value, quote=False))
 
 
-# 每篇固定四樣，依序：英文、中文、漢字與說明、影片
-TEXTS = ["en.md", "zh.md", "character.en.md", "character.zh.md", "video.zh.md"]
+# 每篇依序：英文、中文、漢字與說明、影片。
+# 漢字與影片可以之後補上：meta.toml 沒有 [character] 或 [video]，頁面就不顯示那一段；寫了就必須填齊。
+TEXTS = {"": ["en.md", "zh.md"], "character": ["character.en.md", "character.zh.md"], "video": ["video.zh.md"]}
 
 
 def missing(table, prefix=""):
@@ -123,8 +124,11 @@ def load_chapters():
             if len(c[key]) != 3:
                 sys.exit(f"{folder.name}：{key} 必須剛好三句")
         blank = missing(c)
-        waiting = [n for n in TEXTS if not (folder / n).exists() or "待放入" in (folder / n).read_text("utf-8")]
-        files = [c["character"]["image"], c["video"]["file"], c["video"]["poster"], *c["video"]["captions"].values()]
+        texts = [n for part, names in TEXTS.items() if not part or part in c for n in names]
+        waiting = [n for n in texts if not (folder / n).exists() or "待放入" in (folder / n).read_text("utf-8")]
+        files = [c["character"]["image"]] if "character" in c else []
+        if "video" in c:
+            files += [c["video"]["file"], c["video"]["poster"], *c["video"]["captions"].values()]
         waiting += [n for n in files if n and not (folder / n).exists()]
         if blank or waiting:
             sys.exit(f"{folder.name}：還沒填好 {'、'.join(blank + waiting)}，已停止")
@@ -134,7 +138,7 @@ def load_chapters():
         if heavy := [n for n in files if (folder / n).stat().st_size > 50_000_000]:
             sys.exit(f"{folder.name}：{'、'.join(heavy)} 超過 50 MB，已停止")
         c["files"] = {n: folder / n for n in files}
-        for name in TEXTS:
+        for name in texts:
             body = markdown.markdown((folder / name).read_text("utf-8"), extensions=["nl2br"])
             c[f"body_{name[:-3]}"] = BLOCK.sub(lambda m: m[1] + clauses(m[3]) + m[4], body)
         chapters.append(c)
@@ -281,6 +285,8 @@ def history_url(c):
 
 
 def character(c):
+    if "character" not in c:
+        return ""
     k = c["character"]
     return f"""<section class="lang" id="character">
 <h2>The character <span lang="zh-Hant">漢字</span></h2>
@@ -297,6 +303,8 @@ def character(c):
 
 
 def video(c):
+    if "video" not in c:
+        return ""
     v = c["video"]
     names = {"zh-Hant": "中文", "en": "English"}
     tracks = "\n".join(
@@ -321,10 +329,13 @@ def video(c):
 
 def chapter(c):
     sample = c["status"] == "sample"
+    links = "".join(
+        f'<a href="#{part}" lang="zh-Hant">{name}</a>' for part, name in (("character", "漢字"), ("video", "影片")) if part in c
+    )
     body = f"""{notice(sample)}
 <header class="bar"><div>
 <a class="home" href="/">{esc(SITE['title'])}</a>
-<nav aria-label="On this page"><a href="#english">English</a><a href="#chinese" lang="zh-Hant">中文</a><a href="#character" lang="zh-Hant">漢字</a><a href="#video" lang="zh-Hant">影片</a></nav>
+<nav aria-label="On this page"><a href="#english">English</a><a href="#chinese" lang="zh-Hant">中文</a>{links}</nav>
 </div></header>
 <main id="main">
 <article>
@@ -351,7 +362,6 @@ def chapter(c):
 </article>
 </main>
 {footer(f'<a href="{history_url(c)}">Version history</a>')}"""
-    v, k = c["video"], c["character"]
     plain = lambda fragment: re.sub(r"\s*\n\s*", "\n", html.unescape(re.sub(r"<[^>]+>", "", fragment))).strip()
     data = {
         "@context": "https://schema.org",
@@ -367,11 +377,17 @@ def chapter(c):
         "inLanguage": ["en", "zh-Hant"],
         "url": c["url"],
         "mainEntityOfPage": c["url"],
-        "image": [
-            f"{URL}/assets/share.jpg",
-            {"@type": "ImageObject", "contentUrl": c["url"] + k["image"], "name": k["char"], "description": k["alt"]},
-        ],
-        "video": {
+        "image": [f"{URL}/assets/share.jpg"],
+        "isPartOf": BOOK,
+        **RIGHTS,
+        "isAccessibleForFree": True,
+    }
+    if k := c.get("character"):
+        data["image"].append(
+            {"@type": "ImageObject", "contentUrl": c["url"] + k["image"], "name": k["char"], "description": k["alt"]}
+        )
+    if v := c.get("video"):
+        data["video"] = {
             "@type": "VideoObject",
             "name": c["title_en"],
             "description": c["claim_en"],
@@ -380,11 +396,7 @@ def chapter(c):
             "uploadDate": datetime.combine(c["published"], time(9), TAIPEI).isoformat(),
             "duration": v["duration"],
             "transcript": plain(c["body_video.zh"]),
-        },
-        "isPartOf": BOOK,
-        **RIGHTS,
-        "isAccessibleForFree": True,
-    }
+        }
     return page(
         title=f"{c['title_en']} | {SITE['title']}",
         description=" ".join(c["summary_en"]),
@@ -461,7 +473,7 @@ def llms(published):
 > {SITE['subtitle_zh']}
 
 Author: {SITE['author']}
-Each chapter page holds, in order: the English translation, the original Traditional Chinese, one Chinese character with notes, and a video with its transcript.
+Each chapter page holds, in order: the English translation and the original Traditional Chinese. Some chapters also include one Chinese character with notes, and a video with its transcript.
 Rights: {RIGHTS['copyrightNotice']}
 
 ## Chapters
