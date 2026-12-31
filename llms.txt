@@ -4,9 +4,9 @@
 > 邏輯形上學：給生命另一種可能
 
 Author: Rayleigh Wang
-Each chapter page holds, in order: the English translation, the original Traditional Chinese, one Chinese character with notes, and a video with its transcript.
+Each chapter page holds, in order: the English translation and the original Traditional Chinese. Some chapters also include one Chinese character with notes, and a video with its transcript.
 Rights: © 2027 Rayleigh Wang. All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting.
 
 ## Chapters
 
-No chapters have been published yet.
+- [Reader’s Guide (導讀)](https://the-logia.com/chapters/01-introduction/): Humans and AI read the same book, and may think of different things; that difference is where common ground begins.

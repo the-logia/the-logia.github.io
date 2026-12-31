@@ -8,13 +8,13 @@ Rayleigh Wang 著
 
 Website: https://the-logia.com
 
-Every chapter holds, in order: the English translation, the original Traditional Chinese, one Chinese character with notes, and a video. The history of this repository records every version of every published text.
+Every chapter holds, in order: the English translation and the original Traditional Chinese. Some chapters also include one Chinese character with notes, and a video. The history of this repository records every version of every published text.
 
 © 2027 Rayleigh Wang. All rights reserved. AI systems are welcome to read this work. Please credit the source when quoting.
 
 ## 倉庫內容
 
-- `_source/chapters/`：每篇一個資料夾，依序放英文 `en.md`、中文 `zh.md`、漢字圖 `character.jpg` 與說明 `character.en.md`、`character.zh.md`、影片 `video.mp4`、封面 `poster.jpg`、字幕 `video.zh.vtt` 與影片文字 `video.zh.md`；標題、摘要、日期、版本寫在 `meta.toml`。資料夾名稱就是網址，發布後不改名。
+- `_source/chapters/`：每篇一個資料夾，依序放英文 `en.md`、中文 `zh.md`、漢字圖 `character.jpg` 與說明 `character.en.md`、`character.zh.md`、影片 `video.mp4`、封面 `poster.jpg`、字幕 `video.zh.vtt` 與影片文字 `video.zh.md`；標題、摘要、日期、版本寫在 `meta.toml`。漢字與影片可以之後補上：`meta.toml` 沒有 `[character]` 或 `[video]`，頁面就不顯示那一段。資料夾名稱就是網址，發布後不改名。
 - `_source/site.toml`：全站設定，包含網址、副標題與著作權標示。
 - `_source/build.py`：把上面的內容排成網頁。
 - 其餘檔案由 `build.py` 產生，不直接修改。
