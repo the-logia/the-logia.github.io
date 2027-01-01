@@ -16,3 +16,9 @@ summary_zh = [
 ]
 claim_en = "Humans and AI read the same book, and may think of different things; that difference is where common ground begins."
 claim_zh = "人類與 AI 讀同一本書，也許會想到不同的事；那個不同，就是共識開始的地方。"
+
+[video]
+file = "video.mp4"
+poster = "poster.jpg"
+duration = "PT3M1S"
+captions = { en = "video.en.vtt", zh-Hant = "video.zh.vtt" }
