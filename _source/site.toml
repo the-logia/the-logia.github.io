@@ -1,6 +1,8 @@
 # 全站設定。換網域時，只改 url 這一行，再重新產生網站。
 url = "https://the-logia.com"
 repo = "https://github.com/the-logia/the-logia.github.io"
+# 網站顯示的語言。現在只有英文；要加回中文，改成 ["en", "zh-Hant"]，並在每篇補上中文檔案與欄位
+languages = ["en"]
 title = "The Logia"
 title_zh = "神論"
 author = "Rayleigh Wang"

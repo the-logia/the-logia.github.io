@@ -15,6 +15,8 @@ SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
 SITE = tomllib.loads((SRC / "site.toml").read_text("utf-8"))
 URL = SITE["url"].rstrip("/")
+# 網站現在只放英文；site.toml 的 languages 加回 "zh-Hant"，中文的段落與欄位就會恢復
+ZH = "zh-Hant" in SITE["languages"]
 TAIPEI = timezone(timedelta(hours=8))
 esc = html.escape
 # 同名的書與刊物不少，首頁標題一併放中文書名與作者，讓 AI 與搜尋引擎分得清楚
@@ -96,9 +98,21 @@ def text(value):
     return clauses(esc(value, quote=False))
 
 
-# 每篇依序：英文、中文、漢字與說明、影片。
+
+
+def zh(fragment):
+    """只在網站有中文時才出現的部分。"""
+    return fragment if ZH else ""
+
+
+# 每篇依序：英文、中文（網站有中文時）、漢字與說明、影片。
 # 漢字與影片可以之後補上：meta.toml 沒有 [character] 或 [video]，頁面就不顯示那一段；寫了就必須填齊。
-TEXTS = {"": ["en.md", "zh.md"], "character": ["character.en.md", "character.zh.md"], "video": ["video.zh.md"]}
+LANGS = ["en", "zh"] if ZH else ["en"]
+TEXTS = {
+    "": [f"{x}.md" for x in LANGS],
+    "character": [f"character.{x}.md" for x in LANGS],
+    "video": [f"video.{x}.md" for x in LANGS],
+}
 
 
 def missing(table, prefix=""):
@@ -120,9 +134,12 @@ def load_chapters():
         c = tomllib.loads((folder / "meta.toml").read_text("utf-8"))
         if c["status"] not in ("sample", "published"):
             sys.exit(f"{folder.name}：status 只能是 sample 或 published")
-        for key in ("summary_en", "summary_zh"):
-            if len(c[key]) != 3:
-                sys.exit(f"{folder.name}：{key} 必須剛好三句")
+        for lang in LANGS:
+            for key in ("title", "claim", "summary"):
+                if f"{key}_{lang}" not in c:
+                    sys.exit(f"{folder.name}：缺少 {key}_{lang}，已停止")
+            if len(c[f"summary_{lang}"]) != 3:
+                sys.exit(f"{folder.name}：summary_{lang} 必須剛好三句")
         blank = missing(c)
         texts = [n for part, names in TEXTS.items() if not part or part in c for n in names]
         waiting = [n for n in texts if not (folder / n).exists() or "待放入" in (folder / n).read_text("utf-8")]
@@ -183,11 +200,13 @@ def page(*, title, description, path, body, data=None, kind="website", index=Tru
 
 
 def rights():
-    en, zh = esc(SITE["rights_en"]), esc(SITE["rights_zh"])
+    en, chinese = esc(SITE["rights_en"]), esc(SITE["rights_zh"])
     if SITE["rights_pending"]:
         en += " (Provisional wording, pending legal review.)"
-        zh += "（暫定文字，待法律顧問確認。）"
-    return f'<p>© {SITE["rights_year"]} {clauses(esc(SITE["author"]) + ". " + en)}</p>\n<p lang="zh-Hant">© {SITE["rights_year"]} {esc(SITE["author"])} {clauses(zh)}</p>'
+        chinese += "（暫定文字，待法律顧問確認。）"
+    return f'<p>© {SITE["rights_year"]} {clauses(esc(SITE["author"]) + ". " + en)}</p>' + zh(
+        f'\n<p lang="zh-Hant">© {SITE["rights_year"]} {esc(SITE["author"])} {clauses(chinese)}</p>'
+    )
 
 
 def footer(extra=""):
@@ -227,13 +246,13 @@ BOOK = {
 
 def home(chapters):
     items = "\n".join(
-        f"""<li><a href="{c['path']}"><b>{esc(c['title_en'])}</b>
-<span lang="zh-Hant">{esc(c['title_zh'])}</span>
-<small>{c['published']}</small></a></li>"""
+        f"<li><a href=\"{c['path']}\"><b>{esc(c['title_en'])}</b>\n"
+        + zh(f"<span lang=\"zh-Hant\">{esc(c.get('title_zh', ''))}</span>\n")
+        + f"<small>{c['published']}</small></a></li>"
         for c in chapters
     )
     listing = f'<ol class="list">\n{items}\n</ol>' if chapters else (
-        f'<p>{text(SITE["opening_en"])}</p>\n<p lang="zh-Hant">{text(SITE["opening_zh"])}</p>'
+        f'<p>{text(SITE["opening_en"])}</p>' + zh(f'\n<p lang="zh-Hant">{text(SITE["opening_zh"])}</p>')
     )
     body = f"""{notice(any(c['status'] == 'sample' for c in chapters))}
 <header class="cover">
@@ -245,13 +264,13 @@ def home(chapters):
 <h1>{esc(SITE['title'])}</h1>
 <p lang="zh-Hant" translate="no">{esc(SITE['title_zh'])}</p>
 <p>{text(SITE['subtitle_en'])}</p>
-<p lang="zh-Hant">{text(SITE['subtitle_zh'])}</p>
+{zh(f'<p lang="zh-Hant">{text(SITE["subtitle_zh"])}</p>')}
 <p>{esc(SITE['author'])}</p>
 </div>
 </header>
 <main id="main">
 <section class="part">
-<h2>Chapters <span lang="zh-Hant">篇章</span></h2>
+<h2>Chapters{zh(' <span lang="zh-Hant">篇章</span>')}</h2>
 {listing}
 </section>
 </main>
@@ -259,9 +278,9 @@ def home(chapters):
     data = {
         "@context": "https://schema.org",
         **BOOK,
-        "alternativeHeadline": [SITE["subtitle_en"], SITE["subtitle_zh"]],
+        "alternativeHeadline": [SITE["subtitle_en"], SITE["subtitle_zh"]] if ZH else SITE["subtitle_en"],
         "description": SITE["subtitle_en"],
-        "inLanguage": ["en", "zh-Hant"],
+        "inLanguage": SITE["languages"],
         "image": f"{URL}/assets/share.jpg",
         **RIGHTS,
     }
@@ -289,16 +308,14 @@ def character(c):
         return ""
     k = c["character"]
     return f"""<section class="lang" id="character">
-<h2>The character <span lang="zh-Hant">漢字</span></h2>
+<h2>The character{zh(' <span lang="zh-Hant">漢字</span>')}</h2>
 <img class="glyph" src="{k['image']}" width="1200" height="1200" loading="lazy" alt="{esc(k['alt'])}">
 <p class="sound"><b lang="zh-Hant">{esc(k['char'])}</b> {esc(k['pinyin'])} <span lang="zh-Hant">{esc(k['zhuyin'])}</span></p>
 <p class="gloss">{text(k['gloss'])}</p>
 <div class="body">
 {c['body_character.en']}
 </div>
-<div class="body" lang="zh-Hant">
-{c['body_character.zh']}
-</div>
+{zh(f'<div class="body" lang="zh-Hant">{c.get("body_character.zh", "")}</div>')}
 </section>"""
 
 
@@ -312,36 +329,49 @@ def video(c):
         for lang, name in v["captions"].items()
     )
     return f"""<section class="lang" id="video">
-<h2>Video <span lang="zh-Hant">影片</span></h2>
+<h2>Video{zh(' <span lang="zh-Hant">影片</span>')}</h2>
 <video controls playsinline preload="none" width="1920" height="1080" poster="{v['poster']}">
 <source src="{v['file']}" type="video/mp4">
 {tracks}
 <a href="{v['file']}">Download the video</a>
 </video>
 <details>
-<summary>Transcript <span lang="zh-Hant">影片文字</span></summary>
-<div class="body" lang="zh-Hant">
-{c['body_video.zh']}
+<summary>Transcript{zh(' <span lang="zh-Hant">影片文字</span>')}</summary>
+<div class="body">
+{c['body_video.en']}
 </div>
+{zh(f'<div class="body" lang="zh-Hant">{c.get("body_video.zh", "")}</div>')}
 </details>
+</section>"""
+
+
+def chinese(c):
+    if not ZH:
+        return ""
+    return f"""<section class="lang" id="chinese" lang="zh-Hant">
+<h2>{text(c['title_zh'])}</h2>
+{summary(c, 'zh', '摘要', '核心主張')}
+<div class="body">
+{c['body_zh']}
+</div>
 </section>"""
 
 
 def chapter(c):
     sample = c["status"] == "sample"
     links = "".join(
-        f'<a href="#{part}" lang="zh-Hant">{name}</a>' for part, name in (("character", "漢字"), ("video", "影片")) if part in c
+        f'<a href="#{part}">{name}</a>' for part, name in (("character", "Character"), ("video", "Video")) if part in c
     )
     body = f"""{notice(sample)}
 <header class="bar"><div>
 <a class="home" href="/">{esc(SITE['title'])}</a>
-<nav aria-label="On this page"><a href="#english">English</a><a href="#chinese" lang="zh-Hant">中文</a>{links}</nav>
+<nav aria-label="On this page"><a href="#english">{"English" if ZH else "Text"}</a>{zh('<a href="#chinese" lang="zh-Hant">中文</a>')}{links}</nav>
 </div></header>
 <main id="main">
 <article>
 <header class="head">
 <h1>{text(c['title_en'])}</h1>
-<p lang="zh-Hant">{text(c['title_zh'])}</p>
+{zh(f'<p lang="zh-Hant">{text(c.get("title_zh", ""))}</p>')}
 <p class="meta">{esc(SITE['author'])} · <time datetime="{c['published']}">{c['published']}</time> · Version {esc(c['version'])}</p>
 </header>
 <section class="lang" id="english" lang="en">
@@ -350,13 +380,7 @@ def chapter(c):
 {c['body_en']}
 </div>
 </section>
-<section class="lang" id="chinese" lang="zh-Hant">
-<h2>{text(c['title_zh'])}</h2>
-{summary(c, 'zh', '摘要', '核心主張')}
-<div class="body">
-{c['body_zh']}
-</div>
-</section>
+{chinese(c)}
 {character(c)}
 {video(c)}
 </article>
@@ -367,14 +391,14 @@ def chapter(c):
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": c["title_en"],
-        "alternativeHeadline": c["title_zh"],
+        **({"alternativeHeadline": c["title_zh"]} if ZH else {}),
         "abstract": " ".join(c["summary_en"]),
         "author": PERSON,
         "publisher": PERSON,
         "datePublished": str(c["published"]),
         "dateModified": str(c["updated"]),
         "version": c["version"],
-        "inLanguage": ["en", "zh-Hant"],
+        "inLanguage": SITE["languages"],
         "url": c["url"],
         "mainEntityOfPage": c["url"],
         "image": [f"{URL}/assets/share.jpg"],
@@ -395,7 +419,7 @@ def chapter(c):
             "contentUrl": c["url"] + v["file"],
             "uploadDate": datetime.combine(c["published"], time(9), TAIPEI).isoformat(),
             "duration": v["duration"],
-            "transcript": plain(c["body_video.zh"]),
+            "transcript": plain(c["body_video.en"]),
         }
     return page(
         title=f"{c['title_en']} | {SITE['title']}",
@@ -412,7 +436,7 @@ def not_found():
     body = f"""<header class="bar"><div><a class="home" href="/">{esc(SITE['title'])}</a></div></header>
 <main id="main"><h1>Page not found</h1>
 <p>{clauses('Go to the <a href="/">home page</a> to find every published chapter.')}</p>
-<p lang="zh-Hant">{clauses('找不到這一頁。請回到<a href="/">首頁</a>，那裡有全部已發布的篇章。')}</p></main>
+{zh('<p lang="zh-Hant">' + clauses('找不到這一頁。請回到<a href="/">首頁</a>，那裡有全部已發布的篇章。') + '</p>')}</main>
 {footer()}"""
     return page(title="Page not found", description="Page not found", path="/404.html", body=body, index=False)
 
@@ -440,11 +464,11 @@ def sitemap(published):
 def feed(published):
     items = "".join(
         f"""<item>
-<title>{esc(c['title_en'])} / {esc(c['title_zh'])}</title>
+<title>{esc(c['title_en'])}{zh(' / ' + esc(c.get('title_zh', '')))}</title>
 <link>{c['url']}</link>
 <guid isPermaLink="true">{c['url']}</guid>
 <pubDate>{format_datetime(datetime.combine(c['published'], time(9), TAIPEI))}</pubDate>
-<description>{esc(' '.join(c['summary_en']) + ' ' + ''.join(c['summary_zh']))}</description>
+<description>{esc(' '.join(c['summary_en']) + zh(' ' + ''.join(c.get('summary_zh', []))))}</description>
 </item>
 """
         for c in sorted(published, key=lambda c: c["published"], reverse=True)
@@ -465,15 +489,14 @@ def feed(published):
 
 def llms(published):
     rows = "\n".join(
-        f"- [{c['title_en']} ({c['title_zh']})]({c['url']}): {c['claim_en']}" for c in published
+        f"- [{c['title_en']}{zh(f" ({c.get('title_zh', '')})")}]({c['url']}): {c['claim_en']}" for c in published
     ) or "No chapters have been published yet."
     return f"""# {SITE['title']} ({SITE['title_zh']})
 
-> {SITE['subtitle_en']}
-> {SITE['subtitle_zh']}
+> {SITE['subtitle_en']}{zh(chr(10) + "> " + SITE['subtitle_zh'])}
 
 Author: {SITE['author']}
-Each chapter page holds, in order: the English translation and the original Traditional Chinese. Some chapters also include one Chinese character with notes, and a video with its transcript.
+The book is written in Traditional Chinese. {"Each chapter page holds the English translation and the original." if ZH else "This site publishes the English translation."} Some chapters also include one Chinese character with notes, and a video with its transcript.
 Rights: {RIGHTS['copyrightNotice']}
 
 ## Chapters
